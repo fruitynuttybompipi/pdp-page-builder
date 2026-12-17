@@ -195,10 +195,23 @@ details.item .body { padding: 10px; display: flex; flex-direction: column; gap: 
 .chk-head.good { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok) }
 .chk-head.meh { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn) }
 .chk-head.bad { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger) }
-.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow: auto }
-.checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; background: var(--raised) }
-.checks li.error { border-color: var(--danger) }
-.checks li b { margin-right: 4px }
+/* Export checks: one box per kind (must fix, missing, sample text, translations, tips); rows inside are divided, not boxed. */
+.chkgrps { display: flex; flex-direction: column; gap: 8px; max-height: min(46vh, 420px); overflow: auto; margin-top: -6px }
+.chkgrp { border: 1px solid var(--line); border-radius: 10px; background: var(--raised) }
+.chkgrp.fix { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)) }
+.chkgrp > summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; min-height: 40px }
+.chkgrp > summary::-webkit-details-marker { display: none }
+.chkgrp > summary .n { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500 }
+.chkgrp > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform .15s; flex: none }
+.chkgrp[open] > summary::after { transform: rotate(225deg) translateY(-2px) }
+.chkgrp > summary .ico { width: 16px; height: 16px; flex: none }
+.chkgrp.fix > summary .ico { color: var(--danger) } .chkgrp.miss > summary .ico, .chkgrp.sample > summary .ico { color: var(--warn) } .chkgrp.tr > summary .ico, .chkgrp.tip > summary .ico { color: var(--muted) }
+.checks { list-style: none; margin: 0; padding: 0 12px 4px; display: flex; flex-direction: column }
+.checks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4 }
+.checks li .where { display: block; font-size: 12px; color: var(--muted); font-weight: 600 }
+.chkgrps + .optbox { margin-top: 6px }
+.filesbox > summary { font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0 }
+.filesbox[open] > summary { margin-bottom: 8px }
 .optbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px }
 .optrow { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px }
 .optrow select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--raised) }
@@ -270,6 +283,7 @@ details.el > summary .tt { font-weight: 500 }
 .exdone-mark { width: 56px; height: 56px; border-radius: 50%; background: var(--ok); display: grid; place-items: center; animation: exdone-in .45s cubic-bezier(.2, .9, .3, 1.2) both }
 .exdone-mark svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: exdone-tick .35s .2s ease-out forwards }
 @keyframes exdone-in { from { transform: scale(.6); opacity: 0 } } @keyframes exdone-tick { to { stroke-dashoffset: 0 } }
+.exdone-mark.warn { background: var(--warn) } /* saved, but checks are still open */
 .exdone h4 { margin: 4px 0 0; font-size: 20px; letter-spacing: -0.01em } .exdone p { margin: 0 }
 .exdone-list { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
 .exdone-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; font-size: 13px } .exdone-list li + li { border-top: 1px solid var(--line) } .exdone-list li span { color: var(--muted) }
@@ -1654,7 +1668,7 @@ const ICONS = {
   desktop: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', tablet: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>', mobile: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', stop: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>', lang: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', check: '<path d="M20 6 9 17l-5-5"/>',
 };
 const ico = (n, cls) => `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const TYPE_ICON = { raw: 'code', imgtext: 'imgtext', cards: 'cards', divline: 'divider', hero: 'hero', intro: 'intro', text: 'text', columns: 'columns', blank: 'blank', video: 'video', features: 'features', profile: 'profile', brand: 'brand', image: 'image', moreinfo: 'moreinfo', banner: 'banner', artclean: 'leaf' };
@@ -3137,10 +3151,14 @@ function openExport() {
   const sku = (st.sku || 'page').trim(), checks = runChecks();
   const O = st.optimise || (st.optimise = { on: false, maxW: '1920', q: '82' });
   const n = { error: 0, warn: 0, info: 0 }; checks.forEach(c => n[c.lvl]++);
-  const icon = { error: '⛔', warn: '⚠️', info: 'ℹ️' };
+  // Group by what the person has to do, not by severity alone.
+  const GRPS = [['fix', 'Must fix before export', 'stop'], ['miss', 'Missing images, links or settings', 'alert'], ['sample', 'Sample text still on the page', 'alert'], ['tr', 'Translations', 'lang'], ['tip', 'Tips', 'info']];
+  const grpOf = c => c.lvl === 'error' ? 'fix' : /translated|English version/.test(c.msg) ? 'tr' : c.lvl === 'info' ? 'tip' : /sample text|still “|Button text is still/.test(c.msg) ? 'sample' : 'miss';
+  const byG = {}; checks.forEach((c, i) => (byG[grpOf(c)] = byG[grpOf(c)] || []).push(i));
+  const firstOpen = GRPS.find(([g]) => byG[g] && g !== 'tip');
   $('#exBody').innerHTML = `
     <div class="chk-head ${n.error ? 'bad' : n.warn ? 'meh' : 'good'}">${n.error ? `${n.error} to fix` : n.warn ? 'Almost ready' : 'Ready to export'}${checks.length ? ` · ${n.error} error${n.error === 1 ? '' : 's'}, ${n.warn} warning${n.warn === 1 ? '' : 's'}, ${n.info} tip${n.info === 1 ? '' : 's'}` : ' · no issues found'}</div>
-    ${checks.length ? `<ul class="checks">${checks.map((c, i) => `<li class="${c.lvl}"><span aria-hidden="true">${icon[c.lvl]}</span><div><b>${esc(c.where)}</b> ${esc(c.msg)}</div>${c.bid ? `<button class="btn sm" data-go="${i}">Go to</button>` : ''}</li>`).join('')}</ul>` : ''}
+    ${checks.length ? `<div class="chkgrps">${GRPS.filter(([g]) => byG[g]).map(([g, t, ic]) => `<details class="chkgrp ${g}"${g === 'fix' || (firstOpen && firstOpen[0] === g) ? ' open' : ''}><summary>${ico(ic)}${t}<span class="n">${byG[g].length}</span></summary><ul class="checks">${byG[g].map(i => { const c = checks[i]; return `<li class="${c.lvl}"><div><span class="where">${esc(c.where)}</span>${esc(c.msg)}</div>${c.bid ? `<button class="btn sm" data-go="${i}">Go to</button>` : ''}</li>`; }).join('')}</ul></details>`).join('')}</div>` : ''}
     <div class="optbox">
       <label class="check"><input type="checkbox" id="optOn" ${O.on ? 'checked' : ''}> <b>Optimise images</b> &nbsp;<span class="fhint">resize and compress uploads in the zip</span></label>
       <div class="optrow" ${O.on ? '' : 'hidden'}>
@@ -3149,20 +3167,22 @@ function openExport() {
         <span class="fhint">Mobile images (_mb_) are capped at 1080px. PNGs are only resized. Names stay the same.</span>
       </div>
     </div>
-    <p style="margin:0" class="fhint">The .zip holds <code>${pageLangs(st).map(l => esc(sku) + '_' + l + '.html').join(', ')}</code> and <code>assets/img/</code> with your new uploads. <b>On server</b> files are referenced, not included. Your existing <code>assets/css</code> and <code>assets/js</code> are referenced, not included.</p>
     <div class="fhint" id="srvSum">Checking which images exist on the server…</div>
+    <details class="filesbox"><summary>What goes in the zip · ${pageLangs(st).length + list.length + extraRefs.length} file${pageLangs(st).length + list.length + extraRefs.length === 1 ? '' : 's'}</summary>
+    <p style="margin:0 0 6px" class="fhint">The .zip holds <code>${pageLangs(st).map(l => esc(sku) + '_' + l + '.html').join(', ')}</code> and <code>assets/img/</code> with your new uploads. <b>On server</b> files are referenced, not included. Your existing <code>assets/css</code> and <code>assets/js</code> are referenced, not included.</p>
     <div class="ftable-wrap"><table class="ftable"><thead><tr><th>File</th><th>Status</th><th>Size</th></tr></thead><tbody>
       ${pageLangs(st).map(l => `<tr><td><code>${esc(sku)}_${l}.html</code></td><td>Included</td><td></td></tr>`).join('')}
       ${list.map(f => `<tr><td><code>${esc(f.path || 'assets/img/' + f.name)}</code></td><td ${f.kind === 'new' || f.path ? '' : `data-srv="${esc(f.name)}"`}>${f.kind === 'new' ? 'New · in the zip' : f.same ? 'Same name as a server file · skipped' : 'Uses server file'}</td><td class="mono">${f.kind === 'new' ? mb(f.asset.blob.size) : ''}</td></tr>`).join('')}
       ${extraRefs.map(n => `<tr><td><code>assets/img/${esc(n)}</code></td><td data-srv="${esc(n)}">Uses server file</td><td></td></tr>`).join('')}
-    </tbody></table></div>`;
+    </tbody></table></div></details>`;
   $('#exBody').querySelectorAll('[data-go]').forEach(btn => btn.onclick = () => { $('#modal').hidden = true; select(checks[+btn.dataset.go].bid, true); });
   const on = $('#optOn'), row = $('#exBody .optrow');
   on.onchange = () => { O.on = on.checked; row.hidden = !on.checked; };
   $('#optW').onchange = e => O.maxW = e.target.value;
   $('#optQ').oninput = e => { O.q = e.target.value; $('#optQv').textContent = e.target.value; };
   $('#exStatus').textContent = '';
-  $('#modal').hidden = false; $('#exZip').focus();
+  // With problems open, don't put focus on Save .zip: Enter would export straight past them.
+  $('#modal').hidden = false; (n.error || n.warn ? ($('#exBody details[open] [data-go]') || $('#exClose')) : $('#exZip')).focus();
   checkServer();
 }
 // Final check: does each image the page uses from the server really exist there? (Image load works cross-origin.)
@@ -3173,6 +3193,7 @@ function checkServer() {
   const done = () => {
     if (--left) return;
     if (!ok) { cells.forEach(c => c.textContent = 'Uses server file · could not check'); sumEl.innerHTML = `Couldn't reach <code>${esc(base)}</code> from here (it is blocked inside claude.ai, or you are offline). Open the builder from GitHub to check server images.`; return; }
+    if (bad) $('#exBody .filesbox').open = true; // show which files are missing
     sumEl.innerHTML = bad ? `<b style="color:#c0392b">⛔ ${bad} image${bad === 1 ? ' is' : 's are'} not on the server.</b> Upload ${bad === 1 ? 'it' : 'them'} in the builder or fix the name, or the page will show broken images. ${ok} found.` : `✅ All ${ok} server image${ok === 1 ? '' : 's'} found on the server.`;
   };
   cells.forEach(c => {
@@ -3219,18 +3240,20 @@ $('#exZip').onclick = async () => {
   }
   const zb = await zip.generateAsync({ type: 'blob' });
   const saved = O.on && before ? ` Images ${mb(before)} → ${mb(after)}.` : '';
-  try { await saveFile(sku + '_en.zip', zb); dirty = false; $('#exStatus').textContent = ''; exportDone(sku, files, saved); }
+  try { await saveFile(sku + '.zip', zb); dirty = false; $('#exStatus').textContent = ''; exportDone(sku, files, saved, runChecks()); }
   catch (e) { $('#exStatus').textContent = saveMsg(e) + saved; }
 };
 
 // After the zip is saved: what's inside, and the one place it goes.
-function exportDone(sku, files, saved) {
+function exportDone(sku, files, saved, checks) {
+  const n = { error: 0, warn: 0 }; (checks || []).forEach(c => { if (c.lvl in n) n[c.lvl]++; }); const left = n.error + n.warn;
   const langs = pageLangs(st), news = [...files.values()].filter(f => f.kind === 'new'), olds = [...files.values()].filter(f => f.kind !== 'new');
   const row = (name, note) => `<li><code>${esc(name)}</code><span>${note}</span></li>`;
   $('#exBody').innerHTML = `<div class="exdone" role="status">
-      <div class="exdone-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-      <h4>${esc(sku)} is ready to upload</h4>
-      <p><code>${esc(sku)}_en.zip</code> is in your downloads.${saved ? ' ' + esc(saved.trim()) : ''}</p>
+      <div class="exdone-mark${left ? ' warn' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24">${left ? '<path d="M12 6.5v7M12 17.5v.01"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg></div>
+      <h4>${left ? `${esc(sku)} is saved, with ${plural(left, 'thing')} to check` : `${esc(sku)} is ready to upload`}</h4>
+      <p><code>${esc(sku)}.zip</code> is in your downloads.${saved ? ' ' + esc(saved.trim()) : ''}</p>
+      ${left ? `<p>${[n.error ? plural(n.error, 'must-fix item') : '', n.warn ? plural(n.warn, 'warning') : ''].filter(Boolean).join(' and ')} still open. Fix ${left === 1 ? 'it' : 'them'} and save again before you upload. <button class="btn sm" type="button" data-back>Back to the checks</button></p>` : ''}
       <ul class="exdone-list">
         ${langs.map(l => row(`${sku}_${l}.html`, LANGS[l])).join('')}
         ${news.length ? row('assets/img/', `${plural(news.length, 'new image')}`) : ''}
@@ -3239,6 +3262,7 @@ function exportDone(sku, files, saved) {
       <div class="exdone-next"><span>Upload everything to</span><code>pdpcontent/MYBN/</code><button class="btn sm" type="button" data-copy="pdpcontent/MYBN/">Copy path</button></div>
       <p class="fhint">Keep the <code>assets/img/</code> folder as it is in the zip.</p>
     </div>`;
+  const bk = $('#exBody [data-back]'); if (bk) bk.onclick = openExport;
   const c = $('#exBody [data-copy]'); c.onclick = async () => { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = 'Copied'; } catch (e) { c.textContent = 'Select and copy'; } };
   $('#exZip').textContent = 'Save again';
 }
