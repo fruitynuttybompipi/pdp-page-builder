@@ -927,7 +927,7 @@ const PDP_CSS = `
       .pdp-stroke { position: relative; }
       .pdp-stroke::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: var(--sw, 1px); background: var(--sg, #000000); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; z-index: 2; }
       .pdp-faq { display: flex; flex-direction: column; gap: 1.2em; margin-top: .8em; } .pdp-faq-q { margin-bottom: .3em; }
-      .pdp-faq-item { display: flex; gap: .4em; } .pdp-faq-n { flex: none; min-width: 1.6em; } .pdp-faq-body { flex: 1 1 auto; min-width: 0; } /* number in its own column; answer lines up with the question */
+      .pdp-faq-item { display: flex; gap: .3em; } .pdp-faq-n { flex: none; min-width: var(--fn, 1.15em); } .pdp-faq-body { flex: 1 1 auto; min-width: 0; } /* number in its own column; answer lines up with the question */
       .pdp-info-media { display: flex; flex-direction: column; gap: 1vw; margin-top: .8vw; } .pdp-info-media img { max-width: 100%; height: auto; }
       .pdp-clean { padding: 45px 8%; text-align: center; }
       .pdp-clean .container-sm { max-width: 760px; width: 100%; margin: 0 auto; padding: 0; }
@@ -1479,7 +1479,7 @@ ${wrap}
         const content = rich(it.body, 'block') + (rows.length ? `\n              <table>\n${rows.join('\n')}\n              </table>` : '');
         // FAQ: each question and its answer as its own pair, below the text.
         const faq = (it.faq || []).filter(x => String(x.question || '').trim() || String(x.answer || '').trim()).map((x, i) => `\n                <div class="pdp-faq-item">\n                  <div class="pdp-faq-n bold">${i + 1}.</div>\n                  <div class="pdp-faq-body">\n                    <div class="pdp-faq-q bold">${inl(x.question || '')}</div>\n                    <div class="pdp-faq-a">${rich(x.answer || '', 'block')}</div>\n                  </div>\n                </div>`).join('');
-        const faqHtml = faq ? `\n              <div class="pdp-faq">${faq}\n              </div>` : '';
+        const faqHtml = faq ? `\n              <div class="pdp-faq"${(it.faq || []).length > 9 ? ' style="--fn:1.75em"' : ''}>${faq}\n              </div>` : ''; // 10+ questions: wider number column so all answers still line up
         const media = (it.els || []).length ? `\n              <div class="pdp-info-media">${renderEls(it.els, { name: 'col', stack: true }, '                ')}</div>` : '';
         return `            <div class="info-content-item"${P ? ` data-oid="${it.id}"` : ''}>
               <div${tx(b, 'title', 'title font-lg font-bold')}>${inl(it.title)}</div>
