@@ -212,6 +212,7 @@ details.item .body { padding: 10px; display: flex; flex-direction: column; gap: 
 .chkgrps + .optbox { margin-top: 6px }
 .filesbox > summary { font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0 }
 .filesbox[open] > summary { margin-bottom: 8px }
+.listadds { display: flex; flex-wrap: wrap; gap: 6px }
 .srv-bad { color: var(--danger) } .srv-ok { color: var(--ok) }
 .optbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px }
 .optrow { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px }
@@ -717,13 +718,15 @@ const TYPES = {
   moreinfo: { label: 'More Information', fields: [
     { k: 'sbg', t: 'bg', label: 'Background' },
     { k: 'title', t: 'text', label: 'Heading' },
-    { k: 'items', t: 'list', label: 'Items', add: 'Add item', title: it => it.title,
+    { k: 'items', t: 'list', label: 'Items', add: 'Add item', add2: 'Add FAQ', title: it => it.title,
       make: () => ({ id: uid('i'), title: 'NEW ITEM', body: '', specs: '' }),
+      // FAQ is optional: its own item with question/answer pairs, added only when the product needs one.
+      make2: () => ({ id: uid('i'), title: 'FREQUENTLY ASKED QUESTIONS (FAQs)', body: '', specs: '', faq: [{ id: uid('q'), question: 'Question?', answer: 'Answer.' }, { id: uid('q'), question: 'Question?', answer: 'Answer.' }] }),
       fields: [
         { k: 'title', t: 'text', label: 'Item heading' },
         { k: 'body', t: 'area', label: 'Text', fmt: true },
-        { k: 'specs', t: 'area', label: 'Spec table', hint: 'One row per line: Label | Value. Leave empty for no table.', rows: 4 },
-        { k: 'faq', t: 'list', label: 'Questions & answers', add: 'Add question', title: x => x.question, make: () => ({ id: uid('q'), question: 'Question?', answer: 'Answer.' }),
+        { k: 'specs', t: 'area', label: 'Spec table', hint: 'One row per line: Label | Value. Leave empty for no table.', rows: 4, when: it => !it.faq },
+        { k: 'faq', t: 'list', when: it => !!it.faq, label: 'Questions & answers', add: 'Add question', title: x => x.question, make: () => ({ id: uid('q'), question: 'Question?', answer: 'Answer.' }),
           fields: [{ k: 'question', t: 'text', label: 'Question' }, { k: 'answer', t: 'area', label: 'Answer', fmt: true }] },
         { k: 'els', t: 'els', label: 'Photos, icons and videos (below the text)', ctx: 'col' } ] } ],
     // Starts with the usual PDP items, filled with sample text to replace.
@@ -733,7 +736,6 @@ const TYPES = {
       { id: uid('i'), title: 'ADVISORIES AND PRECAUTIONS', body: 'For external use only.\n- Avoid contact with eyes. If contact occurs, rinse thoroughly with water.\n- Discontinue use if irritation occurs.\n- Keep out of reach of children.', specs: '' },
       { id: uid('i'), title: 'STORAGE', body: 'Store in a cool, dry place below 30°C, away from direct sunlight. Close the cap tightly after use.', specs: '' },
       { id: uid('i'), title: 'PRODUCT VOLUME & INGREDIENTS', body: 'Volume: 50ml\n\n**Ingredients:** Water, Glycerin, Butylene Glycol, Niacinamide, Sodium Hyaluronate, Panthenol, Allantoin, Tocopheryl Acetate, Phenoxyethanol, Fragrance.', specs: '' },
-      { id: uid('i'), title: 'FREQUENTLY ASKED QUESTIONS (FAQs)', body: '', specs: '', faq: [{ id: uid('q'), question: 'Question?', answer: 'Answer.' }, { id: uid('q'), question: 'Question?', answer: 'Answer.' }] },
     ] }), sum: d => plural(d.items.length, 'item') },
   banner: { label: 'Bottom banner', fields: [
     { k: 'desk', t: 'img', label: 'Banner · desktop', ph: [1920, 700] },
@@ -2930,7 +2932,7 @@ function fieldEl(f, obj, ref, names, b) {
   } else if (f.t === 'img') {
     return slotEl(f, obj, ref + '.' + f.k, names, b);
   } else if (f.t === 'list') {
-    wrapEl.innerHTML = `<div class="flabel">${esc(f.label)}</div><div class="list"></div><div><button class="btn sm">+ ${esc(f.add)}</button></div>`;
+    wrapEl.innerHTML = `<div class="flabel">${esc(f.label)}</div><div class="list"></div><div class="listadds"><button class="btn sm">+ ${esc(f.add)}</button>${f.add2 ? `<button class="btn sm" data-add2>+ ${esc(f.add2)}</button>` : ''}</div>`;
     const list = wrapEl.querySelector('.list'), arr = obj[f.k] || (obj[f.k] = []);
     arr.forEach((it, i) => {
       const det = document.createElement('details'); det.className = 'item'; det.dataset.key = it.id; det.open = openItems.has(it.id);
@@ -2946,10 +2948,11 @@ function fieldEl(f, obj, ref, names, b) {
         renderAll();
       });
       const body = det.querySelector('.body');
-      for (const sf of f.fields) body.appendChild(fieldEl(sf, it, ref + '.' + it.id, names, b));
+      for (const sf of f.fields) if (!sf.when || sf.when(it)) body.appendChild(fieldEl(sf, it, ref + '.' + it.id, names, b));
       list.appendChild(det);
     });
     wrapEl.querySelector('.btn').addEventListener('click', () => { const it = f.make(); arr.push(it); openItems.add(it.id); renderAll(); });
+    const a2 = wrapEl.querySelector('[data-add2]'); if (a2) a2.addEventListener('click', () => { const it = f.make2(); arr.push(it); openItems.add(it.id); renderAll(); });
   }
   return wrapEl;
 }
