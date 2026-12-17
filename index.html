@@ -1477,7 +1477,7 @@ ${wrap}
         });
         const content = rich(it.body, 'block') + (rows.length ? `\n              <table>\n${rows.join('\n')}\n              </table>` : '');
         // FAQ: each question and its answer as its own pair, below the text.
-        const faq = (it.faq || []).filter(x => String(x.question || '').trim() || String(x.answer || '').trim()).map(x => `\n                <div class="pdp-faq-item">\n                  <div class="pdp-faq-q bold">${inl(x.question || '')}</div>\n                  <div class="pdp-faq-a">${rich(x.answer || '', 'block')}</div>\n                </div>`).join('');
+        const faq = (it.faq || []).filter(x => String(x.question || '').trim() || String(x.answer || '').trim()).map((x, i) => `\n                <div class="pdp-faq-item">\n                  <div class="pdp-faq-q bold">${i + 1}. ${inl(x.question || '')}</div>\n                  <div class="pdp-faq-a">${rich(x.answer || '', 'block')}</div>\n                </div>`).join('');
         const faqHtml = faq ? `\n              <div class="pdp-faq">${faq}\n              </div>` : '';
         const media = (it.els || []).length ? `\n              <div class="pdp-info-media">${renderEls(it.els, { name: 'col', stack: true }, '                ')}</div>` : '';
         return `            <div class="info-content-item"${P ? ` data-oid="${it.id}"` : ''}>
@@ -3338,7 +3338,7 @@ function importPdp(html, fname) {
       const mi = q('.more-info');
       return push('moreinfo', { title: md(mi.querySelector('.info-title') || doc.createElement('i')) || 'MORE INFORMATION', items: [...mi.querySelectorAll('.info-content-item')].map(it => {
         const ttl = it.querySelector('.title'), title = ttl ? unbold(md(ttl)) : '', specs = [...it.querySelectorAll('table tr')].map(tr => [...tr.children].map(td => md(td)).join(' | ')).join('\n');
-        const faq = [...it.querySelectorAll('.pdp-faq-item')].map(x => ({ id: uid('q'), question: unbold(md(x.querySelector('.pdp-faq-q') || doc.createElement('i'))), answer: md(x.querySelector('.pdp-faq-a') || doc.createElement('i')) }));
+        const faq = [...it.querySelectorAll('.pdp-faq-item')].map(x => ({ id: uid('q'), question: unbold(md(x.querySelector('.pdp-faq-q') || doc.createElement('i'))).replace(/^\d+\.\s*/, ''), answer: md(x.querySelector('.pdp-faq-a') || doc.createElement('i')) }));
         const c = it.cloneNode(true); c.querySelectorAll('.title, table, .pdp-faq').forEach(x => x.remove());
         return { id: uid('i'), title, body: md(c), specs, ...(faq.length ? { faq } : {}) };
       }) });
