@@ -567,7 +567,7 @@ const setv = v => String(v ?? '') !== '';
 // Codes are used in file names ({SKU}_bm.html, _bm images); HTML_LANG is the standard tag for <html lang>.
 const LANGS = { en: 'English', bm: 'Bahasa Melayu', zh: '中文' };
 const HTML_LANG = { en: 'en', bm: 'ms', zh: 'zh' };
-const TR_FIELDS = ['v', 'title', 'body', 'specs', 'alt', 'html', 'sub'];
+const TR_FIELDS = ['v', 'title', 'body', 'specs', 'alt', 'html', 'sub', 'question', 'answer'];
 // Calls fn(key, obj, field) for every translatable text. Keys use the nearest id, so they survive edits and moves.
 function trWalk(s, fn) {
   ['title', 'desc', 'kw'].forEach(f => { if (String(s[f] || '').trim()) fn('page.' + f, s, f); });
@@ -723,6 +723,8 @@ const TYPES = {
         { k: 'title', t: 'text', label: 'Item heading' },
         { k: 'body', t: 'area', label: 'Text', fmt: true },
         { k: 'specs', t: 'area', label: 'Spec table', hint: 'One row per line: Label | Value. Leave empty for no table.', rows: 4 },
+        { k: 'faq', t: 'list', label: 'Questions & answers', add: 'Add question', title: x => x.question, make: () => ({ id: uid('q'), question: 'Question?', answer: 'Answer.' }),
+          fields: [{ k: 'question', t: 'text', label: 'Question' }, { k: 'answer', t: 'area', label: 'Answer', fmt: true }] },
         { k: 'els', t: 'els', label: 'Photos, icons and videos (below the text)', ctx: 'col' } ] } ],
     // Starts with the usual PDP items, filled with sample text to replace.
     make: () => ({ sbg: { type: 'color', c1: '#FFFFFF' }, title: 'MORE INFORMATION', items: [
@@ -731,6 +733,7 @@ const TYPES = {
       { id: uid('i'), title: 'ADVISORIES AND PRECAUTIONS', body: 'For external use only.\n- Avoid contact with eyes. If contact occurs, rinse thoroughly with water.\n- Discontinue use if irritation occurs.\n- Keep out of reach of children.', specs: '' },
       { id: uid('i'), title: 'STORAGE', body: 'Store in a cool, dry place below 30°C, away from direct sunlight. Close the cap tightly after use.', specs: '' },
       { id: uid('i'), title: 'PRODUCT VOLUME & INGREDIENTS', body: 'Volume: 50ml\n\n**Ingredients:** Water, Glycerin, Butylene Glycol, Niacinamide, Sodium Hyaluronate, Panthenol, Allantoin, Tocopheryl Acetate, Phenoxyethanol, Fragrance.', specs: '' },
+      { id: uid('i'), title: 'FREQUENTLY ASKED QUESTIONS (FAQs)', body: '', specs: '', faq: [{ id: uid('q'), question: 'Question?', answer: 'Answer.' }, { id: uid('q'), question: 'Question?', answer: 'Answer.' }] },
     ] }), sum: d => plural(d.items.length, 'item') },
   banner: { label: 'Bottom banner', fields: [
     { k: 'desk', t: 'img', label: 'Banner · desktop', ph: [1920, 700] },
@@ -921,6 +924,7 @@ const PDP_CSS = `
       .pdp-video { width: 100%; max-width: 100%; }
       .pdp-stroke { position: relative; }
       .pdp-stroke::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: var(--sw, 1px); background: var(--sg, #000000); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; z-index: 2; }
+      .pdp-faq { display: flex; flex-direction: column; gap: 1.2em; margin-top: .8em; } .pdp-faq-q { margin-bottom: .3em; }
       .pdp-info-media { display: flex; flex-direction: column; gap: 1vw; margin-top: .8vw; } .pdp-info-media img { max-width: 100%; height: auto; }
       .pdp-clean { padding: 45px 8%; text-align: center; }
       .pdp-clean .container-sm { max-width: 760px; width: 100%; margin: 0 auto; padding: 0; }
@@ -1470,10 +1474,13 @@ ${wrap}
           return `                <tr>\n                  <td class="bold">${inl(a.trim())}</td>\n                  <td>${inl(v.trim())}</td>\n                </tr>`;
         });
         const content = rich(it.body, 'block') + (rows.length ? `\n              <table>\n${rows.join('\n')}\n              </table>` : '');
+        // FAQ: each question and its answer as its own pair, below the text.
+        const faq = (it.faq || []).filter(x => String(x.question || '').trim() || String(x.answer || '').trim()).map(x => `\n                <div class="pdp-faq-item">\n                  <div class="pdp-faq-q bold">${inl(x.question || '')}</div>\n                  <div class="pdp-faq-a">${rich(x.answer || '', 'block')}</div>\n                </div>`).join('');
+        const faqHtml = faq ? `\n              <div class="pdp-faq">${faq}\n              </div>` : '';
         const media = (it.els || []).length ? `\n              <div class="pdp-info-media">${renderEls(it.els, { name: 'col', stack: true }, '                ')}</div>` : '';
         return `            <div class="info-content-item"${P ? ` data-oid="${it.id}"` : ''}>
               <div${tx(b, 'title', 'title font-lg font-bold')}>${inl(it.title)}</div>
-              ${wrapT(b, 'text', content)}${media}
+              ${wrapT(b, 'text', content)}${faqHtml}${media}
             </div>`;
       }).join('\n');
       out.push(`    ${sec(b)}
@@ -2924,7 +2931,7 @@ function fieldEl(f, obj, ref, names, b) {
     return slotEl(f, obj, ref + '.' + f.k, names, b);
   } else if (f.t === 'list') {
     wrapEl.innerHTML = `<div class="flabel">${esc(f.label)}</div><div class="list"></div><div><button class="btn sm">+ ${esc(f.add)}</button></div>`;
-    const list = wrapEl.querySelector('.list'), arr = obj[f.k];
+    const list = wrapEl.querySelector('.list'), arr = obj[f.k] || (obj[f.k] = []);
     arr.forEach((it, i) => {
       const det = document.createElement('details'); det.className = 'item'; det.dataset.key = it.id; det.open = openItems.has(it.id);
       det.innerHTML = `<summary><span class="n">${i + 1}</span><span class="tt">${esc(f.title(it) || 'Untitled')}</span>
@@ -3068,7 +3075,7 @@ async function saveFile(filename, data) {
 const saveMsg = e => ({ declined: 'Save cancelled.', rate_limited: 'Another save is waiting. Try again in a moment.', too_large: 'The file is too large to save here.' }[e && e.code] || 'Saving files is not available in this view. Open the page in claude.ai.');
 
 // Things worth fixing before a page goes live. Each finding points at its section.
-const SAMPLE_TEXT = ['Icon title', 'Shop now', 'PRODUCT NAME', 'Short line about the product.', 'Paragraph text.', 'Title', 'Headline', 'Your text here.', 'Feature title', 'Feature description.', 'Tagline', 'BRAND: Who We Are', 'About the brand.', 'Describe the product here.', 'NEW ITEM'];
+const SAMPLE_TEXT = ['Icon title', 'Shop now', 'PRODUCT NAME', 'Short line about the product.', 'Paragraph text.', 'Title', 'Headline', 'Your text here.', 'Feature title', 'Feature description.', 'Tagline', 'BRAND: Who We Are', 'About the brand.', 'Describe the product here.', 'NEW ITEM', 'Question?', 'Answer.'];
 const SAMPLE_BITS = ['Volume: 50ml', 'Shake well before use.', 'Water, Glycerin, Butylene Glycol, Niacinamide', 'Adults looking for a simple, effective daily routine.'];
 function runChecks() {
   const out = [], names = autoNames(st), add = (lvl, msg, b) => out.push({ lvl, msg, bid: b && b.id, where: b ? `${TYPES[b.type].label} #${st.blocks.indexOf(b) + 1}` : 'Page' });
@@ -3108,6 +3115,7 @@ function runChecks() {
     if (b.type === 'moreinfo') d.items.forEach(it => {
       if (sample(it.body) || sample(it.specs)) add('warn', `“${it.title}” still has sample text.`, b);
       if (deadLink(it.body)) add('warn', `“${it.title}” has a link with no address.`, b);
+      (it.faq || []).forEach((x, i) => { if (sample(x.question) || sample(x.answer)) add('warn', `“${it.title}”: question ${i + 1} still has sample text.`, b); });
     });
     if (b.type === 'raw' && /href=["']#["']/.test(d.html || '')) add('info', 'Custom HTML has links pointing to “#”.', b);
   }
@@ -3327,8 +3335,9 @@ function importPdp(html, fname) {
       const mi = q('.more-info');
       return push('moreinfo', { title: md(mi.querySelector('.info-title') || doc.createElement('i')) || 'MORE INFORMATION', items: [...mi.querySelectorAll('.info-content-item')].map(it => {
         const ttl = it.querySelector('.title'), title = ttl ? unbold(md(ttl)) : '', specs = [...it.querySelectorAll('table tr')].map(tr => [...tr.children].map(td => md(td)).join(' | ')).join('\n');
-        const c = it.cloneNode(true); c.querySelectorAll('.title, table').forEach(x => x.remove());
-        return { id: uid('i'), title, body: md(c), specs };
+        const faq = [...it.querySelectorAll('.pdp-faq-item')].map(x => ({ id: uid('q'), question: unbold(md(x.querySelector('.pdp-faq-q') || doc.createElement('i'))), answer: md(x.querySelector('.pdp-faq-a') || doc.createElement('i')) }));
+        const c = it.cloneNode(true); c.querySelectorAll('.title, table, .pdp-faq').forEach(x => x.remove());
+        return { id: uid('i'), title, body: md(c), specs, ...(faq.length ? { faq } : {}) };
       }) });
     }
     // One template section can hold both the brand profile and the brand strip.
