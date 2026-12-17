@@ -679,7 +679,7 @@ const TYPES = {
     make: () => ({ startRev: false, items: [TYPES.features.fields.find(f => f.k === 'items').make()] }), sum: d => plural(d.items.length, 'row') },
   profile: { label: 'Brand profile', fields: [{ k: 'els', t: 'els', label: 'Elements' }],
     make: () => ({ els: [newEl('title', 'BRAND: Who We Are'), newEl('text', 'About the brand.')] }), sum: d => elSum(d.els) },
-  brand: { label: 'Brand strip', fields: [{ k: 'els', t: 'logocount', label: 'Number of logos' }, { k: 'els', t: 'els', label: 'Elements', ctx: 'brand' }],
+  brand: { label: 'Brand strip', fields: [{ k: 'els', t: 'logocount', label: 'Number of logos' }, { k: 'els', t: 'els', label: 'Elements', ctx: 'brand' }, { k: 'sbg', t: 'bg', label: 'Strip background', simple: true }],
     make: () => ({ els: [newEl('logo'), newEl('text', 'Tagline', { style: { size: 'lg' } }), newEl('text', '*Exclusively available through Amway Malaysia.*', { style: { weight: 'bold', size: 'xs' } })] }),
     sum: d => elSum(d.els) },
   image: { label: 'Full-width image', fields: [
@@ -816,7 +816,7 @@ function autoNames(st) {
     }
     else if (b.type === 'image') {
       const n = ++c.img; m[id + '.desk'] = P + 'img' + n; m[id + '.tab'] = P + 'tb_img' + n; m[id + '.mob'] = P + 'mb_img' + n;
-    } else if (b.type === 'brand') walk(d.els, whiteLogo);
+    } else if (b.type === 'brand') { if ((d.sbg || {}).type === 'image') m[id + '.sbg.bg'] = P + 'bg' + (++c.bg); walk(d.els, whiteLogo); }
     else if (d.els) walk(d.els, heroLogo);
   }
   // Uploads must never take the name of a file that already exists on the server, or the zip would overwrite it.
@@ -967,6 +967,7 @@ const PDP_CSS = `
       /* Tablet & mobile: logo, title, paragraph stacked ON the banner, placed by the tablet/mobile grid (default centre). */
       @media only screen and (max-width: 1200px) {
         .livara-banner-description.pdp-hero-custom { top: 0; right: 0; bottom: 0; left: 0; width: auto; transform: none; padding: var(--thp, 6vw); justify-content: var(--thj, center); align-items: var(--tha, center); text-align: var(--tht, center); row-gap: 2vw; }
+        .pdp-hero-stack { display: contents; }
       }
       @media only screen and (min-width: 1201px) {
         .livara-banner-description.pdp-hero-custom { top: 0; right: 0; bottom: 0; left: 0; width: auto; transform: none; padding: var(--hp, 0); justify-content: var(--hj, center); align-items: var(--ha, center); text-align: var(--ht, center); row-gap: 1vw; }
@@ -976,6 +977,7 @@ const PDP_CSS = `
         .pdp-hero-logo { order: 0; flex: 0 0 var(--lw, 30%); width: auto; }
         .pdp-hero-logo .livara-banner-description-logo { width: 100%; }
         .pdp-hero-text { flex: 1 1 0; width: auto; align-items: stretch; }
+        .pdp-hero-stack { display: flex; flex-direction: column; row-gap: 1vw; width: fit-content; max-width: 100%; align-items: var(--sa, center); text-align: var(--sat, center); }
       }
       @media only screen and (min-width: 1201px) {
         .livara-product-details[style*="--tw"] .livara-details { width: var(--tw); }
@@ -1253,6 +1255,9 @@ function buildHTML(st, assets, opt) {
   // Hero text: stacked rows, or logo in its own column beside the other elements.
   const heroEls = d => {
     const lay = (d.pos || {}).layout || 'stack';
+    const sa = (d.pos || {}).sa;
+    // Centred + title align: the stack is as wide as the logo (or the widest line), and the text lines up with its left, centre or right edge.
+    if (lay === 'stack' && ['left', 'center', 'right'].includes(sa)) return `<div class="pdp-hero-stack" style="--sa:${{ left: 'flex-start', center: 'center', right: 'flex-end' }[sa]};--sat:${sa}">\n          ${renderEls(d.els, { name: 'hero' }, '          ')}\n        </div>`;
     if (lay === 'stack') return renderEls(d.els, { name: 'hero' }, '        ');
     const logos = d.els.filter(e => e.t === 'logo'), rest = d.els.filter(e => e.t !== 'logo');
     const L = `<div class="pdp-hero-logo">\n            ${renderEls(logos, { name: 'hero' }, '            ')}\n          </div>`;
@@ -1399,7 +1404,7 @@ ${cols}
     </section>`);
     } else if (b.type === 'brand') {
       out.push(`    ${sec(b)}
-      <div class="livara-brand">
+      <div class="livara-brand"${styleAttr(bgCss(d.sbg, b.id + '.sbg.bg'))}>
         ${renderEls(d.els, { name: 'brand', stack: true }, '        ')}
       </div>
     </section>`);
@@ -2758,9 +2763,9 @@ function heroPosEditor(d, b) {
   const custom = true, lay = p.layout || 'stack';
   wrapEl.innerHTML = `<div class="flabel">Text on the banner</div>
     ${custom ? `<div class="poscard"><div class="poshead">${ico('desktop')}Desktop</div>
-      <div class="prow"><span>Layout</span><div class="seg" role="group" aria-label="Desktop layout">${[['logo-left', 'Logo left'], ['logo-right', 'Logo right'], ['stack', 'Stacked']].map(([v, t]) => `<button data-lay="${v}" aria-pressed="${lay === v}">${t}</button>`).join('')}</div></div>
+      <div class="prow"><span>Layout</span><div class="seg" role="group" aria-label="Desktop layout">${[['logo-left', 'Logo left'], ['logo-right', 'Logo right'], ['stack', 'Centred']].map(([v, t]) => `<button data-lay="${v}" aria-pressed="${lay === v}">${t}</button>`).join('')}</div></div>
       ${lay !== 'stack' ? `<input type="range" data-lw min="10" max="80" step="1" aria-label="Logo column width"><div class="splitlbl"><span>Logo <b></b></span><span>Title &amp; text <b></b></span></div>` : ''}
-      ${lay === 'stack' ? '<div class="fhint">Logo on top, then title and paragraph, as one centred stack. Move it with the grid below.</div>' : ''}
+      ${lay === 'stack' ? `<div class="prow"><span>Title align</span><div class="seg" role="group" aria-label="Title align under the logo">${[['left', 'Left'], ['center', 'Centre'], ['right', 'Right']].map(([v, t]) => `<button data-sa="${v}" aria-pressed="${(p.sa || 'center') === v}">${t}</button>`).join('')}</div></div><div class="fhint">Logo on top, then title and paragraph. Title align lines the text up with the logo's left edge, centre or right edge. Move the whole stack with the grid below.</div>` : ''}
       <div data-dpos></div></div>
     <div class="poscard"><div class="poshead">${ico('tablet')}${ico('mobile')}Tablet &amp; mobile</div>
       <div class="fhint">Logo, title and paragraph stacked on top of the banner. Pick where the stack sits.</div>
@@ -2769,6 +2774,7 @@ function heroPosEditor(d, b) {
     wrapEl.querySelector('[data-dpos]').appendChild(posControls(p, { label: 'Place text on desktop', hint: 'Padding is a % of the banner width.' }));
     wrapEl.querySelector('[data-tpos]').appendChild(posControls(tm, { label: 'Place stack on tablet and mobile', hint: 'Default: centre of the banner. Padding is a % of the banner width.' }));
   }
+  wrapEl.querySelectorAll('[data-sa]').forEach(btn => btn.onclick = () => { p.sa = btn.dataset.sa; renderInspector(); schedulePreview(); });
   wrapEl.querySelectorAll('[data-lay]').forEach(btn => btn.onclick = () => {
     const was = p.layout; p.layout = btn.dataset.lay;
     if (p.layout === 'stack' && was !== 'stack') { p.h = 'center'; p.v = 'middle'; } // start centred, like tablet & mobile
