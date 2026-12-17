@@ -212,6 +212,7 @@ details.item .body { padding: 10px; display: flex; flex-direction: column; gap: 
 .chkgrps + .optbox { margin-top: 6px }
 .filesbox > summary { font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0 }
 .filesbox[open] > summary { margin-bottom: 8px }
+.srv-bad { color: var(--danger) } .srv-ok { color: var(--ok) }
 .optbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px }
 .optrow { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px }
 .optrow select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--raised) }
@@ -247,7 +248,7 @@ input[type=range] { width: 100%; accent-color: var(--accent) }
 .addtoggle.on { background: var(--accent-soft); border-color: var(--accent) }
 .addmenu { width: 100%; display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised) }
 .addgrp { display: flex; flex-wrap: wrap; gap: 5px; align-items: center } .addgrp > span { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--muted) }
-details.slottip > summary { cursor: pointer; color: var(--accent); font-weight: 600; list-style: none } details.slottip > summary::-webkit-details-marker { display: none }
+details.slottip > summary { cursor: pointer; color: var(--accent); font-weight: 600; list-style: none; min-height: 24px; display: flex; align-items: center } details.slottip > summary::-webkit-details-marker { display: none }
 details.slottip > summary::before { content: "?"; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 6px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px }
 details.slottip:not([open]) { border: 0; background: none; padding: 0 } details.slottip[open] > summary { margin-bottom: 4px }
 .addbar > span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin-right: 2px }
@@ -337,7 +338,7 @@ details.el > summary .tt { font-weight: 500 }
 .pane.left { padding-bottom: 60px } /* room for the ? button and credit line */
 .guide-link { align-self: flex-start; text-decoration: none }
 .footbar { position: fixed; left: 0; bottom: 0; width: 260px; display: flex; align-items: center; gap: 10px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); border-right: 1px solid var(--line); z-index: 15 }
-.lastupd { display: block; font-size: 12px; opacity: .8; margin-top: 1px }
+.lastupd { display: block; font-size: 12px; margin-top: 1px }
 .credit { font-size: 12px; line-height: 1.35; color: var(--muted) }
 .keysbtn:hover { border-color: var(--accent, #c27a35); color: var(--accent, #c27a35) }
 .keys { width: 100%; border-collapse: collapse; font-size: 13px }
@@ -394,6 +395,7 @@ details.item[open] > .body { animation: rise .2s ease-out }
 .slot.over { transform: scale(1.01) }
 .thumb img { animation: pop .3s ease-out }
 .modal:not([hidden]) { animation: rise .18s ease-out } .modal:not([hidden]) .dialog { animation: pop .22s ease-out }
+@media (max-width: 600px) { .toast { top: auto; bottom: 16px } } /* phones: keep the header buttons clear */
 .toast.in { animation: slideUp .22s ease-out } .toast.out { animation: slideDown .22s ease-in forwards }
 .frame-wrap { transition: width .35s cubic-bezier(.2,.8,.2,1), transform .35s cubic-bezier(.2,.8,.2,1), margin-left .35s cubic-bezier(.2,.8,.2,1) }
 .frame-wrap iframe { transition: width .35s cubic-bezier(.2,.8,.2,1) }
@@ -413,15 +415,15 @@ details.item[open] > .body { animation: rise .2s ease-out }
     <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span>PDP Builder <small>Amway PDP template</small></div>
     <div class="sku"><label for="sku">SKU</label><input id="sku" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 343136"></div>
     <div class="seg" role="group" aria-label="Preview width">
-      <button data-dev="desktop" aria-pressed="true"><i data-ico="desktop"></i><span class="hide-sm">Desktop</span></button>
-      <button data-dev="tablet" aria-pressed="false"><i data-ico="tablet"></i><span class="hide-sm">Tablet</span></button>
-      <button data-dev="mobile" aria-pressed="false"><i data-ico="mobile"></i><span class="hide-sm">Mobile</span></button>
+      <button data-dev="desktop" aria-label="Desktop" aria-pressed="true"><i data-ico="desktop"></i><span class="hide-sm">Desktop</span></button>
+      <button data-dev="tablet" aria-label="Tablet" aria-pressed="false"><i data-ico="tablet"></i><span class="hide-sm">Tablet</span></button>
+      <button data-dev="mobile" aria-label="Mobile" aria-pressed="false"><i data-ico="mobile"></i><span class="hide-sm">Mobile</span></button>
     </div>
     <div class="spacer"></div>
     <label class="btn" for="openProject"><i data-ico="open"></i><span class="hide-sm">Open / Import</span><input id="openProject" type="file" accept=".html,.htm,.json,text/html,application/json" title="Open a saved project, or import a live PDP .html page" hidden></label>
     <div class="seg" role="group" aria-label="History"><button id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i data-ico="undo"></i><span class="hide-sm">Undo</span></button><button id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><i data-ico="redo"></i><span class="hide-sm">Redo</span></button></div>
     <button class="btn icon-only" id="themeBtn" title="Switch light / dark" aria-label="Switch light or dark mode"><i data-ico="moon"></i></button>
-    <button class="btn" id="saveProject"><i data-ico="save"></i><span class="hide-sm">Save project</span></button>
+    <button class="btn" id="saveProject" aria-label="Save project"><i data-ico="save"></i><span class="hide-sm">Save project</span></button>
     <button class="btn primary" id="exportBtn"><i data-ico="export"></i>Export</button>
   </header>
 
@@ -3194,12 +3196,12 @@ function checkServer() {
     if (--left) return;
     if (!ok) { cells.forEach(c => c.textContent = 'Uses server file · could not check'); sumEl.innerHTML = `Couldn't reach <code>${esc(base)}</code> from here (it is blocked inside claude.ai, or you are offline). Open the builder from GitHub to check server images.`; return; }
     if (bad) $('#exBody .filesbox').open = true; // show which files are missing
-    sumEl.innerHTML = bad ? `<b style="color:#c0392b">⛔ ${bad} image${bad === 1 ? ' is' : 's are'} not on the server.</b> Upload ${bad === 1 ? 'it' : 'them'} in the builder or fix the name, or the page will show broken images. ${ok} found.` : `✅ All ${ok} server image${ok === 1 ? '' : 's'} found on the server.`;
+    sumEl.innerHTML = bad ? `<b class="srv-bad">${ico('stop', 'sm')} ${bad} image${bad === 1 ? ' is' : 's are'} not on the server.</b> Upload ${bad === 1 ? 'it' : 'them'} in the builder or fix the name, or the page will show broken images. ${ok} found.` : `<span class="srv-ok">${ico('check', 'sm')}</span> All ${ok} server image${ok === 1 ? '' : 's'} found on the server.`;
   };
   cells.forEach(c => {
     const img = new Image(), t = setTimeout(() => { img.onload = img.onerror = null; c.textContent = 'Uses server file · no answer'; done(); }, 8000);
-    img.onload = () => { clearTimeout(t); ok++; c.innerHTML = '✅ Found on server'; done(); };
-    img.onerror = () => { clearTimeout(t); bad++; c.innerHTML = '<b style="color:#c0392b">⛔ Not on server</b>'; done(); };
+    img.onload = () => { clearTimeout(t); ok++; c.innerHTML = `<span class="srv-ok">${ico('check', 'sm')}</span> Found on server`; done(); };
+    img.onerror = () => { clearTimeout(t); bad++; c.innerHTML = `<b class="srv-bad">${ico('stop', 'sm')} Not on server</b>`; done(); };
     img.src = base + encodeURI(c.dataset.srv);
   });
 }
@@ -3775,7 +3777,10 @@ function enhanceColors(root) {
 }
 // Settings panel width: drag its left edge (saved in this browser), double-click resets.
 (() => {
-  const g = $('#rgrip'), work = g.closest('.work'), set = w => { w = Math.round(Math.min(Math.max(320, w), Math.max(360, innerWidth - 640))); work.style.setProperty('--rw', w + 'px'); return w; };
+  const g = $('#rgrip'), work = g.closest('.work'), set = w => { w = Math.round(Math.min(Math.max(320, w), Math.max(360, innerWidth - 640))); work.style.setProperty('--rw', w + 'px'); val(w); return w; };
+  // Screen readers hear the panel width as the separator's value.
+  const val = w => { const now = Math.round(w || g.parentElement.getBoundingClientRect().width); g.setAttribute('aria-valuemin', 320); g.setAttribute('aria-valuemax', Math.max(now, 360, innerWidth - 640)); g.setAttribute('aria-valuenow', now); };
+  val();
   try { const s = +localStorage.getItem('pdpRw'); if (s) set(s); } catch (e) { }
   const save = w => { try { localStorage.setItem('pdpRw', w); } catch (e) { } };
   g.addEventListener('pointerdown', e => { e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('on'); document.body.classList.add('rdrag');
