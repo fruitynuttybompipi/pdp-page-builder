@@ -1570,6 +1570,8 @@ ${items}
   // Builder (LIVARA) styles only when LIVARA sections are used and the page's own CSS doesn't already style them.
   if (st.pageCss) css = (/class="[^"]*\b(livara-|more-info)/.test(body) && !/\.livara-banner|\.more-info/.test(st.pageCss) ? ORIG_CSS + '\n' : '') + st.pageCss + css;
   if (body.includes('pdp-') || body.includes('--tw:')) css += PDP_CSS;
+  // Banners use Bootstrap 4's w-100 / h-auto, but the page loads Bootstrap 3, which has neither: without this a narrow tablet/mobile image leaves white space on the right.
+  if (body.includes('w-100')) css += `\n      .w-100 { width: 100% !important; }\n      .h-auto { height: auto !important; }`;
   if (st.neutral && !st.pageCss) css += `\n      /* neutral template colours */\n      .livara-details-title { color: #000000; }\n      table > tr, td { border-color: #999999 !important; }\n      .livara-profile { background-color: #F3F3F3; }\n      .livara-brand { background-color: #000000; }\n      .more-info { background-color: #FFFFFF; }`;
   if (devRules.some(Boolean)) css += '\n      /* text style per device */\n      ' + devRules.filter(Boolean).join('\n      ');
   // desktop More Information: bottom space same as top (original CSS has top padding only)
